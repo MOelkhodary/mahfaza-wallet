@@ -7,6 +7,8 @@ URL=${1:-http://localhost:8080}
 FAILED=0
 EXTRA=()
 if [ -n "$ORIGIN_SECRET" ]; then
+  # remove any hidden newline or space that came with copy-paste
+  ORIGIN_SECRET=$(printf '%s' "$ORIGIN_SECRET" | tr -d '\r\n ')
   EXTRA=(-k -H "X-Origin-Secret: $ORIGIN_SECRET")
 fi
 
