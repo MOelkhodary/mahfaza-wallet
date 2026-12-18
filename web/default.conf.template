@@ -1,0 +1,16 @@
+server {
+    listen 80;
+
+    location / {
+        root /usr/share/nginx/html;
+        index index.html;
+    }
+
+    # Only used when running on a laptop with Docker Compose.
+    # On AWS the load balancer sends /api/ straight to the API service.
+    location /api/ {
+        resolver ${DNS_RESOLVER} valid=10s;
+        set $api ${API_URL};
+        proxy_pass $api;
+    }
+}

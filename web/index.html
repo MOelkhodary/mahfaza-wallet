@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahfaza | محفظة</title>
+<style>
+  body { margin: 0; font-family: Tahoma, Arial, sans-serif; background: #f4efe6; color: #1d2b24; }
+  header { background: #0f4c3a; color: #f4efe6; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 26px; }
+  header span { color: #e2b04a; }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .card { background: #fff; border-radius: 8px; padding: 16px; border-top: 4px solid #e2b04a; }
+  .card b { font-size: 22px; display: block; margin-top: 6px; }
+  section { background: #fff; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  input, select, button { padding: 8px; margin: 4px; font-size: 14px; }
+  button { background: #0f4c3a; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 6px; border-bottom: 1px solid #eee; text-align: left; }
+  #msg { font-weight: bold; }
+  footer { text-align: center; font-size: 12px; color: #666; margin: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mahfaza <span>محفظة</span></h1>
+  <div>Digital wallet & micro-loans for Egypt</div>
+</header>
+<main>
+  <div class="cards" id="wallets"></div>
+
+  <section>
+    <h3>Send money / تحويل</h3>
+    <select id="from"></select> to <select id="to"></select>
+    <input id="amount" type="number" placeholder="Amount (EGP)">
+    <button onclick="send()">Send</button>
+  </section>
+
+  <section>
+    <h3>Instant micro-loan / سلفة فورية</h3>
+    <p>Loans up to 2,000 EGP are approved instantly. Bigger loans go to review.</p>
+    <select id="loanWallet"></select>
+    <input id="loanAmount" type="number" placeholder="Amount (EGP)">
+    <button onclick="loan()">Request loan</button>
+  </section>
+
+  <p id="msg"></p>
+
+  <section>
+    <h3>Latest transactions</h3>
+    <table id="tx"></table>
+  </section>
+</main>
+<footer id="info">ECE4307 Cloud Computing project</footer>
+
+<script>
+const egp = n => n.toLocaleString("en-EG") + " EGP";
+
+async function load() {
+  const wallets = await (await fetch("/api/wallets")).json();
+  document.getElementById("wallets").innerHTML = wallets.map(w =>
+    `<div class="card">${w.owner}<b>${egp(w.balance)}</b></div>`).join("");
+  const options = wallets.map(w => `<option value="${w.id}">${w.owner}</option>`).join("");
+  ["from", "to", "loanWallet"].forEach(id => document.getElementById(id).innerHTML = options);
+  document.getElementById("to").selectedIndex = 1;
+
+  const tx = await (await fetch("/api/transactions")).json();
+  document.getElementById("tx").innerHTML = "<tr><th>#</th><th>Type</th><th>From</th><th>To</th><th>Amount</th><th>Status</th></tr>" +
+    tx.map(t => `<tr><td>${t.id}</td><td>${t.kind}</td><td>${t.from ?? "-"}</td><td>${t.to ?? "-"}</td><td>${egp(t.amount)}</td><td>${t.status}</td></tr>`).join("");
+
+  const info = await (await fetch("/api/info")).json();
+  document.getElementById("info").textContent = `Served by ${info.served_by} | database: ${info.db_status}`;
+}
+
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  document.getElementById("msg").textContent = data.status || data.error;
+  load();
+}
+
+function send() {
+  post("/api/transfer", {
+    from_id: +document.getElementById("from").value,
+    to_id: +document.getElementById("to").value,
+    amount: +document.getElementById("amount").value
+  });
+}
+
+function loan() {
+  post("/api/loans", {
+    wallet_id: +document.getElementById("loanWallet").value,
+    amount: +document.getElementById("loanAmount").value
+  });
+}
+
+load();
+</script>
+</body>
+</html>
