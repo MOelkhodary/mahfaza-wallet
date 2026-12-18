@@ -15,7 +15,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   REGISTRY: 330907588932.dkr.ecr.us-east-1.amazonaws.com
-  SITE_URL: http://mahfaza-alb-413916301.us-east-1.elb.amazonaws.com
+  SITE_URL: https://mahfaza-alb-413916301.us-east-1.elb.amazonaws.com
 
 jobs:
   test:
@@ -98,5 +98,7 @@ jobs:
           cluster: mahfaza-cluster
           wait-for-service-stability: true
 
-      - name: Smoke test the live site
+      - name: Smoke test the live site (straight to the locked load balancer, with the secret header)
+        env:
+          ORIGIN_SECRET: ${{ secrets.ORIGIN_SECRET }}
         run: bash tests/smoke_test.sh $SITE_URL
