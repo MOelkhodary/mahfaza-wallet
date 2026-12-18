@@ -9,7 +9,17 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 
 def get_db():
-    return psycopg2.connect(DATABASE_URL, connect_timeout=3)
+    # on a laptop: one DATABASE_URL. On AWS: the password comes from Secrets Manager
+    if DATABASE_URL:
+        return psycopg2.connect(DATABASE_URL, connect_timeout=3)
+    return psycopg2.connect(
+        host=os.environ.get("DB_HOST"),
+        dbname=os.environ.get("DB_NAME", "wallet"),
+        user=os.environ.get("DB_USER", "wallet"),
+        password=os.environ.get("DB_PASSWORD"),
+        sslmode="require",
+        connect_timeout=3,
+    )
 
 
 def setup_db():

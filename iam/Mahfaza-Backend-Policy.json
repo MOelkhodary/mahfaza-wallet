@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LoginToECRAndSeeRepoNames",
+      "Effect": "Allow",
+      "Action": ["ecr:GetAuthorizationToken", "ecr:DescribeRepositories"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "PushAndPullOnlyTheApiImage",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage",
+        "ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload",
+        "ecr:ListImages", "ecr:DescribeImages"
+      ],
+      "Resource": "arn:aws:ecr:us-east-1:330907588932:repository/wallet/backend"
+    },
+    {
+      "Sid": "ReadOnlyTheApiLogs",
+      "Effect": "Allow",
+      "Action": ["logs:DescribeLogStreams", "logs:GetLogEvents", "logs:FilterLogEvents"],
+      "Resource": "arn:aws:logs:us-east-1:330907588932:log-group:/ecs/mahfaza-api:*"
+    },
+    {
+      "Sid": "SeeLogGroupNamesAndAppStatus",
+      "Effect": "Allow",
+      "Action": ["logs:DescribeLogGroups", "ecs:Describe*", "ecs:List*"],
+      "Resource": "*"
+    }
+  ]
+}
