@@ -1,0 +1,102 @@
+name: Mahfaza CI/CD
+
+# Runs on every push to main (this includes merging a Pull Request)
+# and on every Pull Request opened against main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  id-token: write   # lets GitHub prove who it is to AWS (no stored keys)
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  REGISTRY: 330907588932.dkr.ecr.us-east-1.amazonaws.com
+  SITE_URL: http://mahfaza-alb-413916301.us-east-1.elb.amazonaws.com
+
+jobs:
+  test:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start website + API + database
+        run: docker compose up -d --build
+
+      - name: Wait until the API answers
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Smoke test
+        run: bash tests/smoke_test.sh http://localhost:8080
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+
+  deploy:
+    name: Deploy to AWS
+    needs: test                          # only runs if the test passed
+    if: github.event_name == 'push'      # PRs are tested, merges are deployed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to AWS (temporary role, no access keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::330907588932:role/GitHubActions-Mahfaza-Deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images (tagged with the commit ID)
+        run: |
+          docker build -t $REGISTRY/wallet/backend:${{ github.sha }} api
+          docker build -t $REGISTRY/wallet/frontend:${{ github.sha }} web
+          docker push $REGISTRY/wallet/backend:${{ github.sha }}
+          docker push $REGISTRY/wallet/frontend:${{ github.sha }}
+
+      - name: Put the new API image in its recipe
+        id: api-td
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: aws/task-def-api.json
+          container-name: api
+          image: ${{ env.REGISTRY }}/wallet/backend:${{ github.sha }}
+
+      - name: Deploy the API
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.api-td.outputs.task-definition }}
+          service: mahfaza-api-svc
+          cluster: mahfaza-cluster
+          wait-for-service-stability: true
+
+      - name: Put the new website image in its recipe
+        id: web-td
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: aws/task-def-web.json
+          container-name: web
+          image: ${{ env.REGISTRY }}/wallet/frontend:${{ github.sha }}
+
+      - name: Deploy the website
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.web-td.outputs.task-definition }}
+          service: mahfaza-web-svc
+          cluster: mahfaza-cluster
+          wait-for-service-stability: true
+
+      - name: Smoke test the live site
+        run: bash tests/smoke_test.sh $SITE_URL
