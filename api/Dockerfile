@@ -1,7 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.12-alpine
 
 # Run as a normal user, never root (server security)
-RUN useradd --create-home --uid 10001 appuser
+USER adduser -D -u 10001 appuser
 WORKDIR /app
 
 # Install libraries first so Docker can reuse this layer when only code changes
