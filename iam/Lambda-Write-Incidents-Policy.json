@@ -6,6 +6,12 @@
       "Effect": "Allow",
       "Action": "s3:PutObject",
       "Resource": "arn:aws:s3:::mahfaza-assets-330907588932/incidents/*"
+    },
+    {
+      "Sid": "SendTeamAlertsOnly",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:us-east-1:330907588932:mahfaza-team-alerts"
     }
   ]
 }

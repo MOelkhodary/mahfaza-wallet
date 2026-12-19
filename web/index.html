@@ -4,11 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mahfaza | محفظة</title>
+<!-- Website images are stored in S3 and delivered by CloudFront -->
+<link rel="icon" type="image/svg+xml" href="https://d2rr8bmkpv4mzc.cloudfront.net/logo.svg">
 <style>
   body { margin: 0; font-family: Tahoma, Arial, sans-serif; background: #f4efe6; color: #1d2b24; }
   header { background: #0f4c3a; color: #f4efe6; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
   header h1 { margin: 0; font-size: 26px; }
   header span { color: #e2b04a; }
+  .logo { height: 36px; vertical-align: middle; margin-right: 10px; }
   main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .card { background: #fff; border-radius: 8px; padding: 16px; border-top: 4px solid #e2b04a; }
@@ -24,7 +27,7 @@
 </head>
 <body>
 <header>
-  <h1>Mahfaza <span>محفظة</span></h1>
+  <h1><img class="logo" src="https://d2rr8bmkpv4mzc.cloudfront.net/logo.svg" alt="Mahfaza logo">Mahfaza <span>محفظة</span></h1>
   <div>Digital wallet & micro-loans for Egypt</div>
 </header>
 <main>
