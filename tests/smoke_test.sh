@@ -1,13 +1,12 @@
 #!/bin/bash
-# Smoke test: quick checks that the main pages answer correctly.
-# Usage: ./tests/smoke_test.sh http://localhost:8080
-# If ORIGIN_SECRET is set (in the pipeline), it is sent as the X-Origin-Secret header,
-# the same header Cloudflare adds, so the test can reach the locked load balancer directly.
+# Smoke test: checks that the main pages answer.
+# Usage: bash tests/smoke_test.sh http://localhost:8080
+# In the pipeline ORIGIN_SECRET is set, so we send the same header Cloudflare adds.
 URL=${1:-http://localhost:8080}
 FAILED=0
 EXTRA=()
 if [ -n "$ORIGIN_SECRET" ]; then
-  # remove any hidden newline or space that came with copy-paste
+  # remove newlines/spaces in case they were pasted with the secret
   ORIGIN_SECRET=$(printf '%s' "$ORIGIN_SECRET" | tr -d '\r\n ')
   EXTRA=(-k -H "X-Origin-Secret: $ORIGIN_SECRET")
 fi

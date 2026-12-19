@@ -1,9 +1,8 @@
 #!/bin/bash
-# Safe attack simulation for Step 4: sends known-bad requests and prints the answer code.
-# 200 = reached our app, 403 = blocked, 429 = rate limited, 000 = no answer at all.
-# -k: the load balancer's certificate is made for Cloudflare only, so skip the name check
-# when we test the raw AWS address directly (it changes nothing when going through Cloudflare).
-# Usage: ./tests/attacks.sh https://wallet.sayed12.dpdns.org
+# Sends some known attack requests and prints the status code of each.
+# 200 = reached the app, 403 = blocked, 429 = rate limited, 000 = no answer
+# -k is needed when testing the load balancer address directly (its certificate is for Cloudflare)
+# Usage: bash tests/attacks.sh https://wallet.sayed12.dpdns.org
 URL=${1:-https://wallet.sayed12.dpdns.org}
 
 try() {
